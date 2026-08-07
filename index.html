@@ -181,6 +181,8 @@ html[data-theme="day"] .sent .w.on{color:var(--gold-2)}
 .chip:hover{color:var(--text)}
 .chip[aria-pressed="true"],.chip.on{color:var(--gold);border-color:var(--gold);background:var(--gold-wash)}
 .chip:disabled{opacity:.4;cursor:not-allowed}
+.etag{font-size:.68rem;opacity:.65;margin-inline-start:.15rem}
+.etag.cloud{color:var(--gold);opacity:1;font-weight:500}
 
 .play{
   width:56px;height:56px;border-radius:var(--r-pill);border:none;cursor:pointer;
@@ -360,7 +362,7 @@ input[type=text],input[type=password]{width:100%;max-width:none}
       <button class="chip" id="chipSpeed" type="button" aria-label="سرعت خواندن">×۱٫۰</button>
       <button class="chip" id="chipVoice" type="button" aria-label="صدای زن یا مرد">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M5 21a7 7 0 0 1 14 0"/></svg>
-        <span id="voiceLabel">صدا</span>
+        <span id="voiceLabel">صدا</span><span id="engineTag" class="etag"></span>
       </button>
       <button class="chip" id="chipTimer" type="button" aria-label="زمان‌سنج خواب">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/></svg>
@@ -934,11 +936,16 @@ function pause() {
 }
 function resume() {
   if (P.state !== "paused") return;
+  const wasCloud = P.useCloud;
+  P.useCloud = cloud.ready();        // settings may have changed while paused — don't stay stuck on the old engine
   P.state = "playing";
   bgStart();
-  try { synth.resume(); } catch (e) {}
-  if (P.useCloud && cloudAudio.src) cloudAudio.play().catch(() => speakCurrent());
-  else speakCurrent();
+  if (P.useCloud && wasCloud && cloudAudio.src) {
+    cloudAudio.play().catch(() => speakCurrent());   // same engine, same chunk — resume exact position
+  } else {
+    try { synth.cancel(); } catch (e) {}
+    speakCurrent();                  // engine changed (or was device) — restart this sentence on the right engine
+  }
   updateMedia(); paint();
 }
 function stop() {
@@ -1178,6 +1185,7 @@ function paint() {
   $("meter").hidden = !reading;
   $("btnPlay").disabled = !hasTTS && !cloud.ready();
   $("chipSpeed").textContent = "×" + fa(prefs.rate.toFixed(1).replace(".", "٫"));
+  updateVoiceChip();
   paintMeter(); paintRail(); paintStat();
 }
 function paintMeter() {
@@ -1287,6 +1295,12 @@ function setGender(g) {
   updateVoiceChip();
   if (P.state === "playing") speakCurrent();
 }
+/** What the person will actually hear right now — the frozen per-session choice
+ *  while reading/paused, or the live setting otherwise. This is what the UI tag
+ *  reflects, so it can never claim "cloud" while device is really speaking. */
+function activeEngineIsCloud() {
+  return (P.state === "playing" || P.state === "paused") ? P.useCloud : cloud.ready();
+}
 function updateVoiceChip() {
   const lang = P.docLang || (prefs.lang === "auto" ? "fa" : prefs.lang);
   $("voiceLabel").textContent = prefs.gender === "f" ? "زن" : "مرد";
@@ -1296,6 +1310,10 @@ function updateVoiceChip() {
   $("genderHint").textContent = can
     ? "روی این دستگاه هر دو صدا هست."
     : "برای این زبان فقط یک صدا نصب است. صدای ابری هر دو را دارد.";
+  const tag = $("engineTag");
+  const cloudOn = activeEngineIsCloud();
+  tag.textContent = cloudOn ? "· ابری" : "· دستگاه";
+  tag.classList.toggle("cloud", cloudOn);
 }
 
 /* sleep timer */
