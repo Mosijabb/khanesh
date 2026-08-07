@@ -1,0 +1,1616 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>خوانش — متن‌خوانِ فارسی</title>
+<meta name="description" content="متن را بچسبان و گوش کن. خواندنِ فارسی و انگلیسی با تشخیص خودکار زبان.">
+<meta name="theme-color" content="#0C1526" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#F3EDE1" media="(prefers-color-scheme: light)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="خوانش">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;700&family=Noto+Nastaliq+Urdu:wght@700&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   خوانش — design tokens
+   Palette is drawn from Persian manuscript pigments:
+   lapis ground (لاجورد), gold rules (طلا), cinnabar rubric (شنگرف).
+   ============================================================ */
+:root{
+  --bg:#0C1526;
+  --elev:#131E36;
+  --elev-2:#1A2748;
+  --text:#ECE6D8;
+  --dim:#909BB3;
+  --gold:#E3B04B;
+  --gold-2:#F5D28C;
+  --gold-wash:rgba(227,176,75,.10);
+  --cinnabar:#D0614A;
+  --line:rgba(227,176,75,.16);
+  --hair:rgba(255,255,255,.08);
+  --shadow:0 18px 44px rgba(0,0,0,.45);
+
+  --font:"Vazirmatn","Vazir","IRANSansX","IRANSans","Noto Sans Arabic",
+         "Segoe UI",Tahoma,system-ui,-apple-system,sans-serif;
+  --display:"Noto Nastaliq Urdu","Vazirmatn",serif;
+
+  --read-scale:1;
+  --r-sm:10px; --r-md:14px; --r-lg:22px; --r-pill:999px;
+  --dur:200ms; --ease:cubic-bezier(.32,.72,0,1);
+}
+html[data-theme="day"]{
+  --bg:#F3EDE1;
+  --elev:#FBF7EE;
+  --elev-2:#FFFFFF;
+  --text:#17223A;
+  --dim:#5F6880;
+  --gold:#8A6014;
+  --gold-2:#6E4C0E;
+  --gold-wash:rgba(138,96,20,.09);
+  --cinnabar:#A83E27;
+  --line:rgba(23,34,58,.14);
+  --hair:rgba(23,34,58,.09);
+  --shadow:0 18px 44px rgba(40,32,15,.16);
+}
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overscroll-behavior:none}
+body{
+  background:var(--bg);color:var(--text);
+  font-family:var(--font);font-size:16px;line-height:1.6;
+  display:flex;flex-direction:column;overflow:hidden;
+  -webkit-tap-highlight-color:transparent;
+  -webkit-font-smoothing:antialiased;
+}
+button,input,select,textarea{font-family:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px;border-radius:6px}
+svg{display:block;flex:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* ---------------- top bar ---------------- */
+.topbar{
+  flex:0 0 auto;display:flex;align-items:center;gap:.5rem;
+  padding:calc(.55rem + env(safe-area-inset-top)) .75rem .55rem;
+  border-bottom:1px solid var(--hair);
+  background:var(--bg);
+}
+.wordmark{
+  font-family:var(--display);font-size:1.5rem;line-height:2.1;
+  padding-inline:.35rem;letter-spacing:0;
+  background:linear-gradient(180deg,var(--gold-2),var(--gold));
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+html[data-theme="day"] .wordmark{background:none;-webkit-text-fill-color:var(--gold-2);color:var(--gold-2)}
+.tagline{font-size:.72rem;color:var(--dim);margin-inline-start:.15rem}
+.grow{flex:1}
+.iconbtn{
+  width:44px;height:44px;border:none;background:transparent;color:var(--dim);
+  border-radius:var(--r-pill);display:grid;place-items:center;cursor:pointer;
+  transition:background var(--dur) var(--ease),color var(--dur) var(--ease);
+}
+.iconbtn:hover,.iconbtn:focus-visible{color:var(--text);background:var(--hair)}
+.iconbtn:active{background:var(--gold-wash)}
+.iconbtn[aria-pressed="true"]{color:var(--gold)}
+
+/* ---------------- reading stage ---------------- */
+main{flex:1 1 auto;position:relative;overflow-y:auto;scroll-behavior:smooth;overscroll-behavior:contain}
+.column{width:100%;max-width:720px;margin-inline:auto;padding:1.5rem 1.25rem 1.5rem;min-height:100%;display:flex;flex-direction:column}
+
+.notice{
+  display:none;gap:.6rem;align-items:flex-start;
+  background:var(--gold-wash);border:1px solid var(--line);
+  border-radius:var(--r-md);padding:.75rem .85rem;
+  font-size:.83rem;line-height:1.85;color:var(--text);margin-bottom:1rem;
+}
+.notice[data-show="1"]{display:flex}
+.notice svg{color:var(--gold);margin-top:.25rem}
+.notice button{background:none;border:none;color:var(--dim);cursor:pointer;font-size:.78rem;padding:.2rem .3rem;text-decoration:underline}
+
+.readsize{font-size:calc(clamp(1.12rem,1rem + 1.05vw,1.42rem) * var(--read-scale));line-height:2.15}
+
+#editor{
+  flex:1;width:100%;min-height:46vh;background:transparent;border:none;outline:none;
+  color:var(--text);caret-color:var(--gold);resize:none;
+}
+#editor::placeholder{color:var(--dim);opacity:.75}
+
+/* reader */
+#reader{display:none;padding-inline-end:.15rem}
+main[data-reading="1"] .column{padding-inline-start:2.15rem}
+#reader p{margin-bottom:1.15em}
+.sent{
+  cursor:pointer;border-radius:8px;padding:.06em .12em;margin-inline:-.12em;
+  transition:background var(--dur) var(--ease),box-shadow var(--dur) var(--ease);
+}
+@media (hover:hover){.sent:hover{background:var(--hair)}}
+.sent.active{
+  background:var(--gold-wash);
+  box-shadow:inset -3px 0 0 var(--gold);
+}
+.sent .w{border-radius:4px;transition:color 120ms linear}
+.sent .w.on{color:var(--gold);font-weight:500}
+html[data-theme="day"] .sent .w.on{color:var(--gold-2)}
+
+/* margin rail — the place-keeper (signature element) */
+.rail{
+  position:fixed;inset-block:0;inset-inline-start:0;width:26px;
+  display:none;align-items:center;justify-content:center;
+  touch-action:none;cursor:pointer;z-index:5;
+}
+.rail[data-show="1"]{display:flex}
+.rail::before{
+  content:"";position:absolute;inset-block:96px;width:1px;
+  background:linear-gradient(180deg,transparent,var(--line) 12%,var(--line) 88%,transparent);
+}
+.rail-mark{
+  position:absolute;width:11px;height:11px;transform:translateY(-50%) rotate(45deg);
+  background:var(--gold);border-radius:2px;
+  box-shadow:0 0 0 4px var(--bg),0 0 16px rgba(227,176,75,.5);
+  transition:top var(--dur) var(--ease);
+}
+.rail.dragging .rail-mark{transition:none;transform:translateY(-50%) rotate(45deg) scale(1.35)}
+
+/* ---------------- dock ---------------- */
+.dock{
+  flex:0 0 auto;border-top:1px solid var(--hair);
+  background:var(--bg);
+  background:color-mix(in srgb,var(--bg) 88%,transparent);
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  padding:.55rem .85rem calc(.55rem + env(safe-area-inset-bottom));
+}
+.meter{display:flex;align-items:center;gap:.65rem;margin-bottom:.5rem;font-size:.76rem;color:var(--dim)}
+.meter .track{
+  flex:1;height:4px;border-radius:2px;background:var(--hair);position:relative;cursor:pointer;
+}
+.meter .fill{position:absolute;inset-block:0;inset-inline-start:0;width:0;background:linear-gradient(90deg,var(--gold),var(--gold-2));border-radius:2px;transition:width var(--dur) linear}
+.num{font-variant-numeric:tabular-nums;letter-spacing:.02em}
+
+.transport{display:flex;align-items:center;gap:.5rem}
+.chipbar{display:flex;gap:.4rem;margin-inline-start:auto;overflow-x:auto;scrollbar-width:none}
+.chipbar::-webkit-scrollbar{display:none}
+.chip{
+  border:1px solid var(--line);background:transparent;color:var(--dim);
+  border-radius:var(--r-pill);padding:.5rem .7rem;min-height:36px;
+  font-size:.78rem;white-space:nowrap;cursor:pointer;display:inline-flex;align-items:center;gap:.35rem;
+  transition:color var(--dur) var(--ease),border-color var(--dur) var(--ease),background var(--dur) var(--ease);
+}
+.chip:hover{color:var(--text)}
+.chip[aria-pressed="true"],.chip.on{color:var(--gold);border-color:var(--gold);background:var(--gold-wash)}
+.chip:disabled{opacity:.4;cursor:not-allowed}
+
+.play{
+  width:56px;height:56px;border-radius:var(--r-pill);border:none;cursor:pointer;
+  background:linear-gradient(160deg,var(--gold-2),var(--gold));color:#20160A;
+  display:grid;place-items:center;box-shadow:0 6px 20px rgba(227,176,75,.28);
+  transition:transform 120ms var(--ease),filter var(--dur) var(--ease);
+}
+.play:active{transform:scale(.94)}
+.play:disabled{filter:grayscale(1) opacity(.45);cursor:not-allowed;box-shadow:none}
+.ghost{
+  width:44px;height:44px;border-radius:var(--r-pill);border:1px solid var(--line);
+  background:transparent;color:var(--text);display:grid;place-items:center;cursor:pointer;
+  transition:background var(--dur) var(--ease),transform 120ms var(--ease);
+}
+.ghost:hover{background:var(--hair)}
+.ghost:active{transform:scale(.94)}
+.ghost:disabled{opacity:.35;cursor:not-allowed}
+[hidden]{display:none !important}
+
+/* composer tools */
+.tools{display:flex;gap:.4rem;flex-wrap:wrap;margin-top:1rem;padding-top:1rem;border-top:1px solid var(--hair)}
+.stat{font-size:.78rem;color:var(--dim);margin-inline-start:auto;align-self:center}
+.stat b{color:var(--gold);font-weight:500}
+
+/* ---------------- settings sheet ---------------- */
+.scrim{
+  position:fixed;inset:0;background:rgba(4,8,16,.6);z-index:40;
+  opacity:0;pointer-events:none;transition:opacity var(--dur) var(--ease);
+}
+.scrim.open{opacity:1;pointer-events:auto}
+.sheet{
+  position:fixed;inset-inline:0;bottom:0;z-index:50;
+  background:var(--elev);border-radius:var(--r-lg) var(--r-lg) 0 0;
+  border-top:1px solid var(--line);box-shadow:var(--shadow);
+  max-height:86vh;overflow-y:auto;
+  padding:.5rem 1.1rem calc(1.4rem + env(safe-area-inset-bottom));
+  transform:translateY(101%);transition:transform 280ms var(--ease);
+}
+.sheet.open{transform:none}
+.grip{width:38px;height:4px;border-radius:2px;background:var(--hair);margin:.55rem auto .9rem}
+.sheet h2{font-size:1rem;font-weight:700;margin-bottom:.15rem}
+.sheet .legend{font-size:.75rem;color:var(--dim);margin-bottom:1.1rem}
+.group{border-top:1px solid var(--hair);padding-top:.9rem;margin-top:.9rem}
+.group > h3{font-size:.74rem;color:var(--gold);font-weight:500;letter-spacing:.04em;margin-bottom:.7rem}
+.row{display:flex;align-items:center;gap:.75rem;min-height:48px;padding:.25rem 0}
+.row label,.row .lab{font-size:.88rem}
+.row .hint{display:block;font-size:.72rem;color:var(--dim);line-height:1.6;margin-top:.15rem}
+.row .ctl{margin-inline-start:auto;display:flex;align-items:center;gap:.5rem}
+input[type=range]{accent-color:var(--gold);width:132px;height:32px}
+select,input[type=text],input[type=password]{
+  background:var(--elev-2);color:var(--text);border:1px solid var(--line);
+  border-radius:var(--r-sm);padding:.55rem .6rem;font-size:.82rem;max-width:190px;min-height:40px;
+}
+input[type=text],input[type=password]{width:100%;max-width:none}
+.field{margin-bottom:.7rem}
+.field > span{display:block;font-size:.76rem;color:var(--dim);margin-bottom:.3rem}
+.seg{display:flex;border:1px solid var(--line);border-radius:var(--r-pill);overflow:hidden}
+.seg button{
+  border:none;background:transparent;color:var(--dim);cursor:pointer;
+  padding:.5rem .85rem;min-height:40px;font-size:.8rem;transition:all var(--dur) var(--ease);
+}
+.seg button[aria-pressed="true"]{background:var(--gold);color:#20160A;font-weight:500}
+.switch{
+  width:50px;height:30px;border-radius:var(--r-pill);border:1px solid var(--line);
+  background:var(--hair);position:relative;cursor:pointer;flex:none;transition:background var(--dur) var(--ease)}
+.switch::after{
+  content:"";position:absolute;top:3px;right:3px;width:22px;height:22px;border-radius:50%;
+  background:var(--dim);transition:transform var(--dur) var(--ease),background var(--dur) var(--ease)}
+.switch[aria-checked="true"]{background:var(--gold-wash);border-color:var(--gold)}
+.switch[aria-checked="true"]::after{background:var(--gold);transform:translateX(-22px)}
+.btn-line{
+  border:1px solid var(--line);background:transparent;color:var(--text);border-radius:var(--r-pill);
+  padding:.6rem 1rem;min-height:44px;font-size:.82rem;cursor:pointer;transition:background var(--dur) var(--ease)}
+.btn-line:hover{background:var(--hair)}
+.btn-solid{
+  border:none;background:var(--gold);color:#20160A;border-radius:var(--r-pill);font-weight:500;
+  padding:.6rem 1.1rem;min-height:44px;font-size:.82rem;cursor:pointer}
+.status{font-size:.76rem;color:var(--dim);line-height:1.7;margin-top:.5rem}
+.status.err{color:var(--cinnabar)}
+.status.ok{color:var(--gold)}
+
+/* toast */
+.toast{
+  position:fixed;inset-inline:0;bottom:calc(96px + env(safe-area-inset-bottom));z-index:60;
+  display:flex;justify-content:center;pointer-events:none;padding-inline:1rem;
+}
+.toast span{
+  background:var(--elev-2);border:1px solid var(--line);color:var(--text);
+  border-radius:var(--r-pill);padding:.6rem 1rem;font-size:.82rem;box-shadow:var(--shadow);
+  opacity:0;transform:translateY(10px);transition:all var(--dur) var(--ease);max-width:100%;
+}
+.toast.show span{opacity:1;transform:none}
+
+@media (max-width:420px){
+  .tagline{display:none}
+  .chip{padding:.5rem .6rem}
+}
+@media (prefers-reduced-motion:reduce){
+  *{transition-duration:1ms !important;animation-duration:1ms !important}
+  main{scroll-behavior:auto}
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <button class="iconbtn" id="btnEdit" hidden aria-label="بازگشت به ویرایش متن">
+    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+  </button>
+  <div class="wordmark">خوانش</div>
+  <span class="tagline">متن را بچسبان، گوش کن</span>
+  <span class="grow"></span>
+  <button class="iconbtn" id="btnTheme" aria-label="تغییر روشنایی">
+    <svg id="icoTheme" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
+  </button>
+  <button class="iconbtn" id="btnSettings" aria-label="تنظیمات">
+    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1A1.7 1.7 0 0 0 8.9 19a1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 5 8.9a1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>
+  </button>
+</header>
+
+<div class="rail" id="rail" role="slider" aria-label="جای خواندن" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0">
+  <div class="rail-mark" id="railMark" style="top:0"></div>
+</div>
+
+<main id="stage">
+  <div class="column">
+    <div class="notice" id="notice">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/></svg>
+      <div><span id="noticeText"></span> <button id="noticeClose" type="button">باشد</button></div>
+    </div>
+
+    <textarea id="editor" class="readsize" autofocus spellcheck="false"
+      placeholder="متن را اینجا بچسبان — فارسی، انگلیسی یا هر دو با هم."></textarea>
+
+    <div id="reader" class="readsize"></div>
+
+    <div class="tools" id="tools">
+      <button class="chip" id="btnPaste" type="button">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg>
+        چسباندن
+      </button>
+      <button class="chip" id="btnFile" type="button">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3v5h5"/><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/></svg>
+        باز کردن فایل
+      </button>
+      <button class="chip" id="btnClear" type="button">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>
+        پاک کردن
+      </button>
+      <input type="file" id="filePick" accept=".txt,.md,.csv,.srt,.vtt,text/*" hidden>
+      <span class="stat" id="stat"></span>
+    </div>
+  </div>
+</main>
+
+<footer class="dock">
+  <div class="meter" id="meter" hidden>
+    <span class="num" id="tElapsed">۰:۰۰</span>
+    <div class="track" id="track"><div class="fill" id="fill"></div></div>
+    <span class="num" id="tLeft">−۰:۰۰</span>
+  </div>
+  <div class="transport">
+    <button class="ghost" id="btnPrev" hidden aria-label="جملهٔ قبل">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><path d="M6 18V6h2v12H6Zm3-6 9-6v12l-9-6Z" transform="scale(-1,1) translate(-24,0)"/></svg>
+    </button>
+    <button class="play" id="btnPlay" aria-label="بخوان">
+      <svg id="icoPlay" width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5L8 5.5Z" transform="scale(-1,1) translate(-24,0)"/></svg>
+    </button>
+    <button class="ghost" id="btnNext" hidden aria-label="جملهٔ بعد">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><path d="M16 18V6h2v12h-2Zm-1-6L6 6v12l9-6Z" transform="scale(-1,1) translate(-24,0)"/></svg>
+    </button>
+    <button class="ghost" id="btnStop" hidden aria-label="توقف">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+    </button>
+
+    <div class="chipbar">
+      <button class="chip" id="chipSpeed" type="button" aria-label="سرعت خواندن">×۱٫۰</button>
+      <button class="chip" id="chipVoice" type="button" aria-label="صدای زن یا مرد">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M5 21a7 7 0 0 1 14 0"/></svg>
+        <span id="voiceLabel">صدا</span>
+      </button>
+      <button class="chip" id="chipTimer" type="button" aria-label="زمان‌سنج خواب">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/></svg>
+        <span id="timerLabel">خواب</span>
+      </button>
+    </div>
+  </div>
+</footer>
+
+<div class="scrim" id="scrim"></div>
+<aside class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" hidden>
+  <div class="grip"></div>
+  <h2 id="sheetTitle">تنظیمات</h2>
+  <p class="legend">هر چیزی که اینجا تغییر بدهی روی همین دستگاه ذخیره می‌شود.</p>
+
+  <div class="group">
+    <h3>صدا</h3>
+    <div class="row">
+      <span class="lab">جنسیت صدا<span class="hint" id="genderHint"></span></span>
+      <div class="ctl"><div class="seg" id="segGender">
+        <button type="button" data-g="f">زن</button>
+        <button type="button" data-g="m">مرد</button>
+      </div></div>
+    </div>
+    <div class="row">
+      <label for="selVoice" class="lab">صدای فارسی</label>
+      <div class="ctl"><select id="selVoice"></select></div>
+    </div>
+    <div class="row">
+      <label for="selVoiceEn" class="lab">صدای انگلیسی</label>
+      <div class="ctl"><select id="selVoiceEn"></select></div>
+    </div>
+    <div class="row">
+      <span class="lab">زیر و بمی</span>
+      <div class="ctl"><input type="range" id="rngPitch" min="0.6" max="1.5" step="0.05" value="1"><span class="num" id="pitchVal">۱٫۰</span></div>
+    </div>
+    <div class="row">
+      <span class="lab">نمونهٔ صدا<span class="hint">یک جملهٔ کوتاه می‌خواند</span></span>
+      <div class="ctl"><button class="btn-line" id="btnTest" type="button">پخش نمونه</button></div>
+    </div>
+  </div>
+
+  <div class="group">
+    <h3>خواندن</h3>
+    <div class="row">
+      <span class="lab">زبان متن</span>
+      <div class="ctl"><select id="selLang">
+        <option value="auto">تشخیص خودکار</option>
+        <option value="fa">فارسی</option>
+        <option value="en">انگلیسی</option>
+        <option value="ar">عربی</option>
+        <option value="sv">سوئدی</option>
+        <option value="de">آلمانی</option>
+        <option value="fr">فرانسوی</option>
+        <option value="es">اسپانیایی</option>
+        <option value="ru">روسی</option>
+      </select></div>
+    </div>
+    <div class="row">
+      <span class="lab">سرعت</span>
+      <div class="ctl"><input type="range" id="rngRate" min="0.5" max="2" step="0.05" value="1"><span class="num" id="rateVal">۱٫۰</span></div>
+    </div>
+    <div class="row">
+      <span class="lab">دنبال‌کردن خودکار متن<span class="hint">صفحه با جملهٔ در حال خواندن جلو می‌رود</span></span>
+      <div class="ctl"><button class="switch" id="swScroll" role="switch" aria-checked="true"></button></div>
+    </div>
+    <div class="row">
+      <span class="lab">اصلاح خودکار «ي» و «ك» عربی<span class="hint">تلفظ فارسی را بهتر می‌کند</span></span>
+      <div class="ctl"><button class="switch" id="swFix" role="switch" aria-checked="true"></button></div>
+    </div>
+  </div>
+
+  <div class="group">
+    <h3>پخش با صفحهٔ خاموش</h3>
+    <div class="row">
+      <span class="lab">روشن نگه‌داشتن صفحه<span class="hint">تا وقتی می‌خواند، صفحه خاموش نمی‌شود</span></span>
+      <div class="ctl"><button class="switch" id="swWake" role="switch" aria-checked="true"></button></div>
+    </div>
+    <div class="row">
+      <span class="lab">پخش در پس‌زمینه<span class="hint">کنترل روی صفحهٔ قفل و ادامهٔ پخش هنگام بستن صفحه</span></span>
+      <div class="ctl"><button class="switch" id="swBg" role="switch" aria-checked="true"></button></div>
+    </div>
+    <p class="status" id="bgStatus"></p>
+  </div>
+
+  <div class="group">
+    <h3>صدای ابری — کیفیت طبیعی (اختیاری)</h3>
+    <p class="status">صدای دستگاه گاهی رباتیک به نظر می‌رسد، خصوصاً برای فارسی. صدای ابری Azure (رایگان تا ۵۰۰ هزار کاراکتر در ماه) واقعی و طبیعی است و چون از فایل صوتی واقعی پخش می‌شود، با قفل‌شدن صفحه هم قطع نمی‌شود. کلید فقط روی همین دستگاه ذخیره می‌شود.</p>
+    <div class="row">
+      <span class="lab">استفاده از صدای ابری</span>
+      <div class="ctl"><button class="switch" id="swCloud" role="switch" aria-checked="false"></button></div>
+    </div>
+    <div class="field"><span>کلید Azure Speech (از portal.azure.com)</span><input type="password" id="azKey" placeholder="۳۲ کاراکتر" autocomplete="off"></div>
+    <div class="field"><span>منطقه (Region) — مثلاً swedencentral</span><input type="text" id="azRegion" placeholder="swedencentral" autocomplete="off"></div>
+    <div class="row">
+      <label for="selCloudVoice" class="lab">صدای ابری</label>
+      <div class="ctl"><select id="selCloudVoice"><option value="">خودکار (بر اساس زبان و جنسیت)</option></select></div>
+    </div>
+    <div class="row">
+      <span class="lab">آزمایش</span>
+      <div class="ctl"><button class="btn-solid" id="btnCloudTest" type="button">تست و ذخیره</button></div>
+    </div>
+    <p class="status" id="cloudStatus"></p>
+  </div>
+
+  <div class="group">
+    <h3>نمایش</h3>
+    <div class="row">
+      <span class="lab">اندازهٔ متن</span>
+      <div class="ctl"><div class="seg" id="segSize">
+        <button type="button" data-s="0.88">کوچک</button>
+        <button type="button" data-s="1">معمولی</button>
+        <button type="button" data-s="1.18">بزرگ</button>
+        <button type="button" data-s="1.4">خیلی بزرگ</button>
+      </div></div>
+    </div>
+    <div class="row">
+      <span class="lab">روشنایی</span>
+      <div class="ctl"><div class="seg" id="segTheme">
+        <button type="button" data-t="night">شب</button>
+        <button type="button" data-t="day">روز</button>
+        <button type="button" data-t="auto">خودکار</button>
+      </div></div>
+    </div>
+  </div>
+
+  <div class="group">
+    <div class="row"><button class="btn-line" id="btnCloseSheet" type="button" style="margin-inline-start:auto">بستن</button></div>
+  </div>
+</aside>
+
+<div class="toast" id="toast"><span id="toastText"></span></div>
+<audio id="silent" loop playsinline preload="auto"></audio>
+<audio id="cloudAudio" playsinline preload="auto"></audio>
+
+<script src="https://cdn.jsdelivr.net/npm/microsoft-cognitiveservices-speech-sdk@latest/distrib/browser/microsoft.cognitiveservices.speech.sdk.bundle-min.js"></script>
+<script>
+"use strict";
+/* ==========================================================================
+   خوانش — Persian text reader
+   Sections: 1 utils · 2 text · 3 voices · 4 cloud · 5 engines · 6 timing
+             7 background · 8 ui · 9 pwa
+   ========================================================================== */
+
+/* ---------- 1. utils ---------- */
+const $ = id => document.getElementById(id);
+const FA = "۰۱۲۳۴۵۶۷۸۹";
+const fa = s => String(s).replace(/\d/g, d => FA[+d]);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+const store = {
+  get(k, d) { try { const v = localStorage.getItem("khanesh." + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem("khanesh." + k, JSON.stringify(v)); } catch (e) {} }
+};
+
+function mmss(sec) {
+  if (!isFinite(sec) || sec < 0) sec = 0;
+  const m = Math.floor(sec / 60), s = Math.floor(sec % 60);
+  if (m >= 60) return fa(Math.floor(m / 60)) + ":" + fa(String(m % 60).padStart(2, "0")) + ":" + fa(String(s).padStart(2, "0"));
+  return fa(m) + ":" + fa(String(s).padStart(2, "0"));
+}
+function humanMinutes(sec) {
+  if (sec < 60) return "کمتر از یک دقیقه";
+  const m = Math.round(sec / 60);
+  if (m < 60) return fa(m) + " دقیقه";
+  const h = Math.floor(m / 60), r = m % 60;
+  return fa(h) + " ساعت" + (r ? " و " + fa(r) + " دقیقه" : "");
+}
+let toastT;
+function toast(msg) {
+  $("toastText").textContent = msg;
+  $("toast").classList.add("show");
+  clearTimeout(toastT);
+  toastT = setTimeout(() => $("toast").classList.remove("show"), 2600);
+}
+function notice(msg) { $("noticeText").textContent = msg; $("notice").dataset.show = "1"; }
+function hideNotice() { $("notice").dataset.show = "0"; }
+
+/* ---------- 2. text: normalize · detect · split ---------- */
+const RE_ARABIC = /[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/g;
+const RE_LATIN = /[A-Za-zÀ-ÖØ-öø-ÿ]/g;
+const RE_CYR = /[\u0400-\u04FF]/g;
+const PERSIAN_LETTERS = /[\u067E\u0686\u0698\u06AF\u06A9\u06CC]/g;   // پ چ ژ گ ک ی
+const ARABIC_ONLY = /[\u0629\u0643\u064A\u0649]/g;                    // ة ك ي ى
+const WORDS = {
+  fa: /\b(?:از|به|که|این|آن|را|با|برای|است|هست|می|های|شده|بود|ما|شما|یک)\b/g,
+  ar: /\b(?:في|من|على|هذا|التي|الذي|إلى|عن|كان|وقد|ثم)\b/g,
+  sv: /\b(?:och|att|är|för|med|inte|jag|den|som|på|av|till|men|har)\b/gi,
+  de: /\b(?:und|der|die|das|ist|nicht|ich|mit|auch|sich|dem|ein|eine)\b/gi,
+  fr: /\b(?:les|des|est|une|dans|pour|que|qui|avec|sur|pas|vous)\b/gi,
+  es: /\b(?:que|los|las|una|para|con|por|como|pero|más|este)\b/gi,
+  en: /\b(?:the|and|is|of|to|in|that|for|with|are|this|you|it|on|as)\b/gi
+};
+const count = (s, re) => { re.lastIndex = 0; const m = s.match(re); return m ? m.length : 0; };
+
+function detectLang(text) {
+  const s = (text || "").slice(0, 4000);
+  const ara = count(s, RE_ARABIC), lat = count(s, RE_LATIN), cyr = count(s, RE_CYR);
+  const total = ara + lat + cyr;
+  if (!total) return null;
+  if (cyr / total > 0.5) return "ru";
+  if (ara >= lat) {
+    // Persian vs Arabic: Persian-only letters and stopwords vs Arabic markers
+    const p = count(s, PERSIAN_LETTERS) + count(s, WORDS.fa) * 3;
+    const a = count(s, ARABIC_ONLY) + count(s, WORDS.ar) * 3;
+    return p >= a ? "fa" : "ar";
+  }
+  // Latin family — score by stopwords, fall back to English
+  let best = "en", bestScore = -1;
+  for (const k of ["sv", "de", "fr", "es", "en"]) {
+    let sc = count(s, WORDS[k]);
+    if (k === "sv") sc += count(s, /[åäöÅÄÖ]/g) * 2;
+    if (k === "de") sc += count(s, /[äöüßÄÖÜ]/g) * 2;
+    if (k === "fr") sc += count(s, /[éèêàçùôû]/g);
+    if (k === "es") sc += count(s, /[ñáíóú¿¡]/g) * 2;
+    if (sc > bestScore) { bestScore = sc; best = k; }
+  }
+  return best;
+}
+
+/** Per-chunk language: only switch away from the document language when a chunk
+ *  is overwhelmingly in another script (avoids flipping on a single acronym). */
+function chunkLang(text, docLang) {
+  if (prefs.lang !== "auto") return prefs.lang;
+  const ara = count(text, RE_ARABIC), lat = count(text, RE_LATIN);
+  const total = ara + lat;
+  if (total < 6) return docLang;
+  const latinShare = lat / total;
+  if (docLang === "fa" || docLang === "ar") {
+    if (latinShare > 0.75 && (text.match(/[A-Za-z]{2,}/g) || []).length >= 2) return detectLang(text) || "en";
+    return docLang;
+  }
+  if (ara / total > 0.75) return detectLang(text) || "fa";
+  return docLang;
+}
+
+const LANG_TAG = { fa: "fa-IR", ar: "ar-SA", en: "en-US", sv: "sv-SE", de: "de-DE", fr: "fr-FR", es: "es-ES", ru: "ru-RU" };
+const LANG_NAME = { fa: "فارسی", ar: "عربی", en: "انگلیسی", sv: "سوئدی", de: "آلمانی", fr: "فرانسوی", es: "اسپانیایی", ru: "روسی" };
+
+function normalize(text, lang) {
+  let t = (text || "").replace(/\r/g, "");
+  if (prefs.fixArabic && lang === "fa") {
+    t = t.replace(/\u064A/g, "\u06CC").replace(/\u0643/g, "\u06A9").replace(/\u0649/g, "\u06CC");
+  }
+  t = t.replace(/\u200C{2,}/g, "\u200C").replace(/[ \t]{2,}/g, " ").replace(/\n{3,}/g, "\n\n");
+  return t.trim();
+}
+
+const ENDERS = "\u002E\u003F\u0021\u061F\u061B\u2026\u003A";
+const MAX_CHUNK = 190;   // short chunks survive backgrounding far better
+
+/** Split into speakable chunks. Returns [{text, para, lang}] */
+function splitChunks(text, docLang) {
+  const out = [];
+  const paras = text.split(/\n{1,}/);
+  paras.forEach(para => {
+    const p = para.trim();
+    if (!p) return;
+    const sentences = [];
+    let buf = "";
+    for (let i = 0; i < p.length; i++) {
+      const ch = p[i];
+      buf += ch;
+      if (ENDERS.indexOf(ch) === -1) continue;
+      const next = p[i + 1] || " ";
+      const prev = p[i - 1] || "";
+      // don't break inside decimals/ordinals like ۱.۵ or "3.2" or "۱)"
+      if (/[0-9\u06F0-\u06F9]/.test(prev) && /[0-9\u06F0-\u06F9]/.test(next)) continue;
+      if (!/[\s"'»«)\]]/.test(next)) continue;
+      if (buf.trim().length < 3) continue;
+      sentences.push(buf.trim());
+      buf = "";
+    }
+    if (buf.trim()) sentences.push(buf.trim());
+
+    // merge stubs, then hard-split anything too long for reliable playback
+    const merged = [];
+    sentences.forEach(s => {
+      if (merged.length && (s.length < 12 || merged[merged.length - 1].length < 12)) merged[merged.length - 1] += " " + s;
+      else merged.push(s);
+    });
+    merged.forEach(s => {
+      if (s.length <= MAX_CHUNK) { out.push({ text: s, para: false }); return; }
+      // split on clause breaks — written as a scan, not a lookbehind regex,
+      // because Safari before 16.4 throws on lookbehind and would kill the whole script
+      const parts = [];
+      let cur = "";
+      for (let k = 0; k < s.length; k++) {
+        cur += s[k];
+        if ("\u060C,\u061B;\u2014".indexOf(s[k]) !== -1) { parts.push(cur); cur = ""; }
+      }
+      if (cur) parts.push(cur);
+      let b = "";
+      parts.forEach(part => {
+        if ((b + part).length > MAX_CHUNK && b) { out.push({ text: b.trim(), para: false }); b = part; }
+        else b += part;
+      });
+      if (b.trim()) out.push({ text: b.trim(), para: false });
+      // last resort for a run with no commas at all
+      for (let i = out.length - 1; i >= 0 && out[i].text.length > MAX_CHUNK * 1.8; i--) {
+        const long = out[i].text, cut = long.lastIndexOf(" ", MAX_CHUNK);
+        if (cut > 40) { out.splice(i, 1, { text: long.slice(0, cut), para: false }, { text: long.slice(cut + 1), para: false }); }
+        else break;
+      }
+    });
+    if (out.length) out[out.length - 1].para = true;
+  });
+  out.forEach(c => { c.lang = chunkLang(c.text, docLang); });
+  return out;
+}
+
+/* ---------- 3. voices ---------- */
+const synth = window.speechSynthesis;
+const hasTTS = !!(synth && window.SpeechSynthesisUtterance);
+let voices = [];
+
+const FEMALE = ["dilara","dorsa","samantha","karen","moira","tessa","fiona","victoria","susan","allison","ava","zoe","nicky","serena","kate","alice","amelie","amélie","anna","alva","ellen","ioana","joana","kanya","kyoko","laura","lekha","luciana","mariska","melina","milena","monica","mónica","nora","paulina","sara","satu","tarja","yelda","yuna","zosia","zuzana","zira","hazel","heera","catherine","linda","jenny","aria","michelle","clara","female","woman","بانو","زن","دیلارا","درسا"];
+const MALE = ["farid","dariush","daniel","alex","fred","aaron","arthur","bruce","diego","jorge","juan","luca","maged","nikos","oliver","rishi","thomas","xander","yuri","gordon","ralph","reed","rocko","mikael","oskar","david","mark","george","guy","ryan","james","brian","eric","tom","male","man","مرد","فرید","داریوش"];
+
+function voiceGender(v) {
+  const n = (v.name + " " + (v.voiceURI || "")).toLowerCase();
+  if (/\bfemale\b|\(female\)|-female/.test(n)) return "f";
+  if (/\bmale\b|\(male\)|-male/.test(n)) return "m";
+  for (const w of FEMALE) if (n.includes(w)) return "f";
+  for (const w of MALE) if (n.includes(w)) return "m";
+  return null;
+}
+function loadVoices() {
+  if (!hasTTS) return;
+  voices = (synth.getVoices() || []).slice();
+  buildVoiceSelects();
+  updateVoiceChip();
+  updateNotices();
+}
+function voicesFor(lang) {
+  const tag = (LANG_TAG[lang] || lang).slice(0, 2).toLowerCase();
+  return voices.filter(v => (v.lang || "").slice(0, 2).toLowerCase() === tag ||
+    (lang === "fa" && /persian|farsi|فارسی|ایران/i.test(v.name)));
+}
+/** Best device voice for a language, honouring the chosen gender and any pin. */
+function pickVoice(lang) {
+  const pinned = prefs.voicePin[lang];
+  if (pinned) { const v = voices.find(x => x.voiceURI === pinned); if (v) return v; }
+  const list = voicesFor(lang);
+  if (!list.length) return null;
+  const wanted = list.filter(v => voiceGender(v) === prefs.gender);
+  const pool = wanted.length ? wanted : list;
+  // prefer local/enhanced voices — they keep working offline and sound better
+  return pool.slice().sort((a, b) => (b.localService === true) - (a.localService === true))[0];
+}
+function gendersAvailable(lang) {
+  const g = new Set(voicesFor(lang).map(voiceGender).filter(Boolean));
+  return g;
+}
+
+/* ---------- 4. cloud voice (Azure neural TTS, via Microsoft's browser SDK) ---------- */
+/* Azure's plain REST endpoint (tts.speech.microsoft.com/.../v1) does not send
+ * CORS headers, so a page calling it with fetch() is blocked by the browser
+ * before the key is ever checked — that's almost certainly what happened.
+ * Microsoft's own browser SDK talks over a WebSocket instead, which isn't
+ * subject to that restriction; it's the supported way to call Azure Speech
+ * directly from client-side JS with no backend. */
+const CLOUD_VOICES = {
+  fa: [["fa-IR-DilaraNeural", "f", "دیلارا"], ["fa-IR-FaridNeural", "m", "فرید"]],
+  ar: [["ar-SA-ZariyahNeural", "f", "زریا"], ["ar-SA-HamedNeural", "m", "حامد"]],
+  en: [["en-US-AvaNeural", "f", "Ava"], ["en-US-AndrewNeural", "m", "Andrew"]],
+  sv: [["sv-SE-SofieNeural", "f", "Sofie"], ["sv-SE-MattiasNeural", "m", "Mattias"]],
+  de: [["de-DE-KatjaNeural", "f", "Katja"], ["de-DE-ConradNeural", "m", "Conrad"]],
+  fr: [["fr-FR-DeniseNeural", "f", "Denise"], ["fr-FR-HenriNeural", "m", "Henri"]],
+  es: [["es-ES-ElviraNeural", "f", "Elvira"], ["es-ES-AlvaroNeural", "m", "Álvaro"]],
+  ru: [["ru-RU-SvetlanaNeural", "f", "Svetlana"], ["ru-RU-DmitryNeural", "m", "Dmitry"]]
+};
+function sdkReady() { return typeof window.SpeechSDK !== "undefined"; }
+function friendlyAzureError(raw) {
+  const s = String(raw || "");
+  if (/401|403|Unauthorized|Forbidden/i.test(s)) return "کلید پذیرفته نشد — دوباره کپی کن یا کلید تازه بساز.";
+  if (/404/i.test(s)) return "منطقه (Region) درست نیست.";
+  if (/ENOTFOUND|getaddrinfo|DNS|1002|1006/i.test(s)) return "به این منطقه وصل نشد — نام منطقه را بررسی کن (مثلاً swedencentral).";
+  if (/quota|429|Too Many/i.test(s)) return "سهمیهٔ رایگان این ماه تمام شده.";
+  return "اتصال به صدای ابری برقرار نشد. جزئیات: " + s.slice(0, 90);
+}
+const cloud = {
+  ready() { return prefs.cloud && prefs.azKey && prefs.azRegion && sdkReady(); },
+  rosterFor(lang) { return CLOUD_VOICES[lang] || CLOUD_VOICES.en; },
+  voiceFor(lang) {
+    if (prefs.cloudPin) return prefs.cloudPin;
+    const roster = this.rosterFor(lang);
+    const hit = roster.find(v => v[1] === prefs.gender);
+    return (hit || roster[0])[0];
+  },
+  synth(text, lang) {
+    return new Promise((resolve, reject) => {
+      if (!sdkReady()) { reject(new Error("SDK صدای ابری هنوز بارگذاری نشده — اتصال اینترنت را بررسی کن.")); return; }
+      if (!prefs.azKey || !prefs.azRegion) { reject(new Error("کلید و منطقه را در تنظیمات وارد کن.")); return; }
+      let speechConfig;
+      try { speechConfig = SpeechSDK.SpeechConfig.fromSubscription(prefs.azKey, prefs.azRegion); }
+      catch (e) { reject(new Error(friendlyAzureError(e))); return; }
+      speechConfig.speechSynthesisOutputFormat = SpeechSDK.SpeechSynthesisOutputFormat.Audio24Khz48KBitRateMonoMp3;
+      const synthesizer = new SpeechSDK.SpeechSynthesizer(speechConfig, null);   // null = don't autoplay, hand back the bytes
+      const voice = this.voiceFor(lang);
+      const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+      const ssml = '<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="' +
+        (LANG_TAG[lang] || "en-US") + '"><voice name="' + voice + '"><prosody pitch="' +
+        Math.round((prefs.pitch - 1) * 40) + '%">' + esc(text) + "</prosody></voice></speak>";
+      let settled = false;
+      const done = (fn, val) => { if (settled) return; settled = true; try { synthesizer.close(); } catch (e) {} fn(val); };
+      const killer = setTimeout(() => done(reject, new Error("زمان اتصال به پایان رسید — دوباره امتحان کن.")), 15000);
+      synthesizer.speakSsmlAsync(
+        ssml,
+        result => {
+          clearTimeout(killer);
+          if (result.reason === SpeechSDK.ResultReason.SynthesizingAudioCompleted && result.audioData && result.audioData.byteLength) {
+            done(resolve, URL.createObjectURL(new Blob([result.audioData], { type: "audio/mpeg" })));
+          } else {
+            done(reject, new Error(friendlyAzureError(result.errorDetails || result.reason)));
+          }
+        },
+        err => { clearTimeout(killer); done(reject, new Error(friendlyAzureError(err))); }
+      );
+    });
+  }
+};
+
+/* ---------- prefs ---------- */
+const prefs = {
+  rate: store.get("rate", 1),
+  pitch: store.get("pitch", 1),
+  gender: store.get("gender", "f"),
+  lang: store.get("lang", "auto"),
+  voicePin: store.get("voicePin", {}),
+  autoScroll: store.get("autoScroll", true),
+  fixArabic: store.get("fixArabic", true),
+  wake: store.get("wake", true),
+  bg: store.get("bg", true),
+  cloud: store.get("cloud", false),
+  azKey: store.get("azKey", ""),
+  azRegion: store.get("azRegion", ""),
+  cloudPin: store.get("cloudPin", ""),
+  size: store.get("size", 1),
+  theme: store.get("theme", "auto"),
+  cps: store.get("cps", {})
+};
+const savePrefs = () => {
+  ["rate","pitch","gender","lang","voicePin","autoScroll","fixArabic","wake","bg","cloud","azKey","azRegion","cloudPin","size","theme","cps"]
+    .forEach(k => store.set(k, prefs[k]));
+};
+
+/* ---------- 5. player ---------- */
+const P = {
+  chunks: [], i: 0, state: "idle", mode: "edit", docLang: null,
+  useCloud: false, retries: 0, lastEvent: 0, chunkStart: 0, gen: 0
+};
+let ttsUnlocked = false;
+const cloudAudio = $("cloudAudio");
+const cache = new Map();   // chunk index -> object URL
+
+function setText(raw) {
+  P.docLang = prefs.lang === "auto" ? (detectLang(raw) || "fa") : prefs.lang;
+  const clean = normalize(raw, P.docLang);
+  P.chunks = splitChunks(clean, P.docLang);
+  P.i = 0;
+  clearCache();
+}
+function clearCache() {
+  cache.forEach(u => { try { URL.revokeObjectURL(u); } catch (e) {} });
+  cache.clear();
+}
+
+function start(from) {
+  if (!P.chunks.length) return;
+  P.i = clamp(from, 0, P.chunks.length - 1);
+  P.state = "playing";
+  P.retries = 0;
+  P.useCloud = cloud.ready();
+  enterRead();
+  bgStart();
+  speakCurrent();
+  paint();
+}
+function speakCurrent() {
+  if (P.i >= P.chunks.length) { finish(); return; }
+  P.gen++;                      // invalidates callbacks from anything already in flight
+  highlight(P.i);
+  P.lastEvent = Date.now();
+  P.chunkStart = Date.now();
+  updateMedia();
+  if (P.useCloud) speakCloud(P.i, P.gen); else speakDevice(P.i, P.gen);
+}
+const live = gen => gen === P.gen && P.state === "playing";
+
+/* device engine */
+function speakDevice(i, gen) {
+  if (!hasTTS) { toast("این مرورگر متن‌به‌گفتار ندارد."); stop(); return; }
+  try { synth.cancel(); } catch (e) {}
+  const c = P.chunks[i];
+  const u = new SpeechSynthesisUtterance(c.text);
+  const v = pickVoice(c.lang);
+  if (v) u.voice = v;
+  u.lang = (v && v.lang) || LANG_TAG[c.lang] || "fa-IR";
+  u.rate = clamp(prefs.rate, 0.5, 2);
+  u.pitch = clamp(prefs.pitch, 0.5, 2);
+  u.volume = 1;
+  u.onstart = () => { if (live(gen)) P.lastEvent = Date.now(); };
+  u.onboundary = e => {
+    if (!live(gen)) return;
+    P.lastEvent = Date.now();
+    if (typeof e.charIndex === "number") markWord(i, e.charIndex, e.charLength || 0);
+  };
+  u.onend = () => { if (live(gen)) advance(i); };
+  u.onerror = ev => {
+    if (!live(gen)) return;
+    if (ev && ev.error === "interrupted") return;
+    if (P.retries < 1) { P.retries++; setTimeout(() => { if (live(gen)) speakDevice(i, gen); }, 220); }
+    else { P.retries = 0; advance(i); }
+  };
+  const go = () => { try { synth.speak(u); ttsUnlocked = true; } catch (e) { advance(i); } };
+  // iOS only unlocks speech inside the tap itself — no timer on the first utterance
+  if (!ttsUnlocked) go();
+  else setTimeout(() => { if (live(gen)) go(); }, 40);
+}
+
+/* cloud engine */
+async function speakCloud(i, gen) {
+  try {
+    const url = cache.get(i) || await cloud.synth(P.chunks[i].text, P.chunks[i].lang);
+    cache.set(i, url);
+    if (!live(gen)) return;
+    cloudAudio.src = url;
+    cloudAudio.playbackRate = clamp(prefs.rate, 0.5, 2);
+    await cloudAudio.play();
+    P.lastEvent = Date.now();
+    prefetch(i + 1);
+  } catch (err) {
+    console.warn(err);
+    if (!live(gen)) return;
+    toast((err && err.message) || "صدای ابری در دسترس نیست — با صدای دستگاه ادامه می‌دهم.");
+    P.useCloud = false;
+    speakDevice(i, gen);
+  }
+}
+async function prefetch(i) {
+  if (i >= P.chunks.length || cache.has(i) || !cloud.ready()) return;
+  try { cache.set(i, await cloud.synth(P.chunks[i].text, P.chunks[i].lang)); } catch (e) {}
+  if (cache.size > 6) { const k = cache.keys().next().value; if (k < P.i - 1) { try { URL.revokeObjectURL(cache.get(k)); } catch (e) {} cache.delete(k); } }
+}
+cloudAudio.addEventListener("ended", () => { if (P.state === "playing" && P.useCloud) advance(P.i); });
+cloudAudio.addEventListener("timeupdate", () => { P.lastEvent = Date.now(); paintMeter(); });
+cloudAudio.addEventListener("error", () => {
+  if (P.state === "playing" && P.useCloud) { P.useCloud = false; speakDevice(P.i, P.gen); }
+});
+
+function advance(i) {
+  if (!P.useCloud) calibrate(P.chunks[i], Date.now() - (P.chunkStart || Date.now()));
+  P.gen++;
+  P.i = i + 1;
+  P.retries = 0;
+  if (P.i >= P.chunks.length) { finish(); return; }
+  const gap = P.chunks[i].para ? 260 : 60;
+  setTimeout(() => { if (P.state === "playing") speakCurrent(); }, gap);
+}
+
+function pause() {
+  if (P.state !== "playing") return;
+  P.state = "paused";
+  P.gen++;
+  // never leave speechSynthesis in its paused state — on Android that swallows
+  // every later speak() call. Cancel instead and re-read the sentence on resume.
+  if (P.useCloud) cloudAudio.pause();
+  else { try { synth.cancel(); } catch (e) {} }
+  updateMedia(); paint();
+}
+function resume() {
+  if (P.state !== "paused") return;
+  P.state = "playing";
+  bgStart();
+  try { synth.resume(); } catch (e) {}
+  if (P.useCloud && cloudAudio.src) cloudAudio.play().catch(() => speakCurrent());
+  else speakCurrent();
+  updateMedia(); paint();
+}
+function stop() {
+  P.state = "idle";
+  P.gen++;
+  try { synth.cancel(); } catch (e) {}
+  cloudAudio.pause();
+  clearHighlight();
+  bgStop();
+  paint();
+}
+function finish() {
+  P.state = "idle";
+  P.gen++;
+  P.i = 0;
+  clearHighlight();
+  bgStop();
+  store.set("resume", null);
+  paint();
+  toast("خواندن تمام شد.");
+}
+function seek(i) {
+  const wasPlaying = P.state === "playing";
+  P.gen++;
+  P.i = clamp(i, 0, Math.max(0, P.chunks.length - 1));
+  if (wasPlaying) { try { synth.cancel(); } catch (e) {} cloudAudio.pause(); speakCurrent(); }
+  else highlight(P.i);
+  paint();
+}
+const stepNext = () => seek(P.i + 1);
+const stepPrev = () => seek(P.i - 1);
+
+/* ---------- 6. timing ---------- */
+const BASE_CPS = { fa: 13.5, ar: 13, en: 15.5, sv: 14.5, de: 14, fr: 15, es: 15.5, ru: 13.5 };
+const cpsFor = l => (prefs.cps[l] || BASE_CPS[l] || 14);
+function calibrate(chunk, ms) {
+  if (!chunk || ms < 500 || ms > 60000) return;
+  const measured = (chunk.text.length / (ms / 1000)) * prefs.rate;   // normalised to rate 1
+  if (measured < 4 || measured > 40) return;
+  const l = chunk.lang || "fa";
+  prefs.cps[l] = prefs.cps[l] ? prefs.cps[l] * 0.8 + measured * 0.2 : measured;
+  store.set("cps", prefs.cps);
+}
+function secondsFrom(idx) {
+  let s = 0;
+  for (let i = idx; i < P.chunks.length; i++) {
+    const c = P.chunks[i];
+    s += c.text.length / cpsFor(c.lang) / clamp(prefs.rate, 0.5, 2);
+    s += c.para ? 0.35 : 0.1;
+  }
+  return s;
+}
+const totalSeconds = () => secondsFrom(0);
+
+/* ---------- 7. background playback ---------- */
+let wakeLock = null, silentURL = null, mediaReady = false;
+
+function makeSilentWav(seconds) {
+  const sr = 8000, n = sr * seconds, buf = new ArrayBuffer(44 + n * 2), dv = new DataView(buf);
+  const wr = (o, s) => { for (let i = 0; i < s.length; i++) dv.setUint8(o + i, s.charCodeAt(i)); };
+  wr(0, "RIFF"); dv.setUint32(4, 36 + n * 2, true); wr(8, "WAVEfmt ");
+  dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
+  dv.setUint32(24, sr, true); dv.setUint32(28, sr * 2, true); dv.setUint16(32, 2, true);
+  dv.setUint16(34, 16, true); wr(36, "data"); dv.setUint32(40, n * 2, true);
+  for (let i = 0; i < n; i++) dv.setInt16(44 + i * 2, i % 2 ? 1 : -1, true);  // near-silence, not digital zero
+  return URL.createObjectURL(new Blob([buf], { type: "audio/wav" }));
+}
+async function acquireWake() {
+  if (!prefs.wake || !("wakeLock" in navigator)) return;
+  try { wakeLock = await navigator.wakeLock.request("screen"); wakeLock.addEventListener("release", () => { wakeLock = null; }); }
+  catch (e) {}
+}
+function releaseWake() { if (wakeLock) { try { wakeLock.release(); } catch (e) {} wakeLock = null; } }
+
+/** Must run inside the tap: iOS only lets an <audio> element play programmatically
+ *  after it has been started once from a real user gesture. */
+function unlockAudio() {
+  if (!silentURL) silentURL = makeSilentWav(4);
+  const prime = el => {
+    try {
+      if (!el.src) el.src = silentURL;
+      const p = el.play();
+      if (p && p.then) p.then(() => { if (el === cloudAudio) el.pause(); }).catch(() => {});
+    } catch (e) {}
+  };
+  prime(cloudAudio);
+  if (prefs.bg) { $("silent").volume = 0.02; prime($("silent")); }
+}
+function bgStart() {
+  acquireWake();
+  if (!prefs.bg) return;
+  const el = $("silent");
+  if (!P.useCloud) {   // in cloud mode the speech itself already holds the audio session
+    if (!silentURL) silentURL = makeSilentWav(4);
+    if (!el.src) el.src = silentURL;
+    el.volume = 0.02;
+    el.play().catch(() => {});
+  } else el.pause();
+  setupMedia();
+}
+function bgStop() {
+  releaseWake();
+  $("silent").pause();
+  if ("mediaSession" in navigator) navigator.mediaSession.playbackState = "none";
+}
+function setupMedia() {
+  if (mediaReady || !("mediaSession" in navigator)) return;
+  mediaReady = true;
+  const ms = navigator.mediaSession;
+  const set = (a, fn) => { try { ms.setActionHandler(a, fn); } catch (e) {} };
+  set("play", () => (P.state === "paused" ? resume() : start(P.i)));
+  set("pause", pause);
+  set("stop", stop);
+  set("nexttrack", stepNext);
+  set("previoustrack", stepPrev);
+  set("seekforward", stepNext);
+  set("seekbackward", stepPrev);
+}
+function updateMedia() {
+  if (!("mediaSession" in navigator)) return;
+  const ms = navigator.mediaSession;
+  const first = (P.chunks[0] && P.chunks[0].text.slice(0, 60)) || "متن";
+  try {
+    ms.metadata = new MediaMetadata({
+      title: (P.chunks[P.i] && P.chunks[P.i].text.slice(0, 70)) || "خوانش",
+      artist: first,
+      album: "خوانش",
+      artwork: appIcons ? [{ src: appIcons.i192, sizes: "192x192", type: "image/png" },
+                           { src: appIcons.i512, sizes: "512x512", type: "image/png" }] : []
+    });
+    ms.playbackState = P.state === "playing" ? "playing" : P.state === "paused" ? "paused" : "none";
+    const dur = totalSeconds(), pos = dur - secondsFrom(P.i);
+    if (dur > 0 && isFinite(dur)) ms.setPositionState({ duration: dur, position: clamp(pos, 0, dur), playbackRate: 1 });
+  } catch (e) {}
+}
+/* watchdog — recovers from the silent stalls speechSynthesis has after backgrounding */
+setInterval(() => {
+  if (P.state !== "playing" || P.useCloud || !hasTTS) return;
+  const idle = Date.now() - P.lastEvent;
+  if (idle > 2600 && !synth.speaking && !synth.pending) { P.lastEvent = Date.now(); speakCurrent(); return; }
+  if (idle > 1500 && synth.paused) { try { synth.resume(); } catch (e) {} return; }
+  // engine claims to be speaking but the sentence is long past due: force a restart
+  const c = P.chunks[P.i];
+  if (c && P.chunkStart) {
+    const due = c.text.length / cpsFor(c.lang) / clamp(prefs.rate, 0.5, 2);
+    if ((Date.now() - P.chunkStart) / 1000 > due * 2.5 + 5) { P.lastEvent = Date.now(); speakCurrent(); }
+  }
+}, 1000);
+
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") { if (P.state === "playing") acquireWake(); }
+});
+window.addEventListener("pagehide", () => { try { synth.cancel(); } catch (e) {} });
+window.addEventListener("beforeunload", () => { if (P.chunks.length) store.set("resume", { i: P.i, len: $("editor").value.length }); });
+
+/* ---------- 8. ui ---------- */
+const editor = $("editor"), reader = $("reader"), stage = $("stage");
+
+function enterRead() {
+  if (P.mode === "read") return;
+  editor.hidden = true; editor.style.display = "none";
+  reader.style.display = "block";
+  $("tools").hidden = true;
+  $("btnEdit").hidden = false;
+  $("rail").dataset.show = "1";
+  stage.dataset.reading = "1";
+  P.mode = "read";
+  renderReader();
+}
+function enterEdit() {
+  stop();
+  reader.style.display = "none";
+  editor.hidden = false; editor.style.display = "block";
+  $("tools").hidden = false;
+  $("btnEdit").hidden = true;
+  $("rail").dataset.show = "0";
+  stage.dataset.reading = "0";
+  P.mode = "edit";
+  paint();
+  editor.focus();
+}
+function renderReader() {
+  reader.innerHTML = "";
+  let p = document.createElement("p");
+  P.chunks.forEach((c, i) => {
+    const s = document.createElement("span");
+    s.className = "sent";
+    s.dataset.i = i;
+    s.textContent = c.text + " ";
+    s.addEventListener("click", () => { seek(i); if (P.state !== "playing") start(i); });
+    p.appendChild(s);
+    if (c.para) { reader.appendChild(p); p = document.createElement("p"); }
+  });
+  if (p.childNodes.length) reader.appendChild(p);
+}
+function clearHighlight() {
+  const a = reader.querySelector(".sent.active");
+  if (a) { a.classList.remove("active"); a.textContent = a.dataset.raw || a.textContent; }
+}
+function highlight(i) {
+  reader.querySelectorAll(".sent.active").forEach(el => {
+    el.classList.remove("active");
+    if (el.dataset.raw) el.textContent = el.dataset.raw;
+  });
+  const el = reader.querySelector('.sent[data-i="' + i + '"]');
+  if (!el) return;
+  el.classList.add("active");
+  if (prefs.autoScroll && el.scrollIntoView) {
+    try { el.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (e) { el.scrollIntoView(); }
+  }
+  paintRail();
+}
+/** word-level highlight driven by onboundary (device engine only) */
+function markWord(i, charIndex, len) {
+  const el = reader.querySelector('.sent[data-i="' + i + '"]');
+  if (!el) return;
+  const raw = el.dataset.raw || (el.dataset.raw = P.chunks[i].text + " ");
+  let end = len ? charIndex + len : raw.indexOf(" ", charIndex);
+  if (end <= charIndex) end = raw.length;
+  el.textContent = "";
+  el.append(document.createTextNode(raw.slice(0, charIndex)));
+  const w = document.createElement("span");
+  w.className = "w on";
+  w.textContent = raw.slice(charIndex, end);
+  el.append(w, document.createTextNode(raw.slice(end)));
+}
+
+function paint() {
+  const playing = P.state === "playing", idle = P.state === "idle";
+  $("icoPlay").innerHTML = playing
+    ? '<path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/>'
+    : '<path d="M8 5.5v13l11-6.5L8 5.5Z" transform="scale(-1,1) translate(-24,0)"/>';
+  $("btnPlay").setAttribute("aria-label", playing ? "مکث" : P.state === "paused" ? "ادامه" : "بخوان");
+  const reading = P.mode === "read";
+  $("btnPrev").hidden = !reading; $("btnNext").hidden = !reading;
+  $("btnStop").hidden = idle || !reading;
+  $("meter").hidden = !reading;
+  $("btnPlay").disabled = !hasTTS && !cloud.ready();
+  $("chipSpeed").textContent = "×" + fa(prefs.rate.toFixed(1).replace(".", "٫"));
+  paintMeter(); paintRail(); paintStat();
+}
+function paintMeter() {
+  if (P.mode !== "read" || !P.chunks.length) return;
+  const total = totalSeconds();
+  let left = secondsFrom(P.i);
+  if (P.useCloud && cloudAudio.duration && isFinite(cloudAudio.duration)) {
+    left -= Math.min(cloudAudio.currentTime, cloudAudio.duration);
+  } else if (P.state === "playing" && P.chunkStart) {
+    left -= Math.min((Date.now() - P.chunkStart) / 1000, P.chunks[P.i] ? P.chunks[P.i].text.length / cpsFor(P.chunks[P.i].lang) : 0);
+  }
+  left = clamp(left, 0, total);
+  $("tElapsed").textContent = mmss(total - left);
+  $("tLeft").textContent = "−" + mmss(left);
+  $("fill").style.width = (total ? (1 - left / total) * 100 : 0) + "%";
+}
+function paintRail() {
+  if (!P.chunks.length) return;
+  const f = P.chunks.length > 1 ? P.i / (P.chunks.length - 1) : 0;
+  const r = $("rail").getBoundingClientRect();
+  const top = 96 + f * Math.max(0, r.height - 192);
+  $("railMark").style.top = top + "px";
+  $("rail").setAttribute("aria-valuenow", Math.round(f * 100));
+}
+function paintStat() {
+  const t = editor.value.trim();
+  if (!t) { $("stat").textContent = ""; return; }
+  const words = (t.match(/[\p{L}\p{N}\u200C]+/gu) || []).length;
+  const lang = prefs.lang === "auto" ? (detectLang(t) || "fa") : prefs.lang;
+  const secs = t.length / cpsFor(lang) / clamp(prefs.rate, 0.5, 2);
+  $("stat").innerHTML = fa(words.toLocaleString("en-US").replace(/,/g, "٬")) + " واژه · " +
+    LANG_NAME[lang] + " · حدود <b>" + humanMinutes(secs) + "</b>";
+}
+
+/* transport */
+$("btnPlay").addEventListener("click", () => {
+  unlockAudio();
+  if (P.state === "playing") { pause(); return; }
+  if (P.state === "paused") { resume(); return; }
+  if (P.mode === "edit") {
+    const raw = editor.value.trim();
+    if (!raw) { editor.focus(); toast("اول متن را بچسبان."); return; }
+    setText(raw);
+    if (!P.chunks.length) { toast("متن خواندنی پیدا نشد."); return; }
+    const r = store.get("resume", null);
+    start(r && r.len === raw.length && r.i < P.chunks.length ? r.i : 0);
+  } else start(P.i);
+});
+$("btnStop").addEventListener("click", stop);
+$("btnNext").addEventListener("click", stepNext);
+$("btnPrev").addEventListener("click", stepPrev);
+$("btnEdit").addEventListener("click", enterEdit);
+
+$("track").addEventListener("click", e => {
+  const r = e.currentTarget.getBoundingClientRect();
+  let f = (e.clientX - r.left) / r.width;
+  if (getComputedStyle(document.documentElement).direction === "rtl") f = 1 - f;
+  seek(Math.round(clamp(f, 0, 1) * (P.chunks.length - 1)));
+});
+
+/* rail drag */
+(function railDrag() {
+  const rail = $("rail");
+  let dragging = false;
+  const at = y => {
+    const r = rail.getBoundingClientRect();
+    const f = clamp((y - r.top - 96) / Math.max(1, r.height - 192), 0, 1);
+    return Math.round(f * (P.chunks.length - 1));
+  };
+  rail.addEventListener("pointerdown", e => {
+    if (!P.chunks.length) return;
+    dragging = true; rail.classList.add("dragging"); rail.setPointerCapture(e.pointerId);
+    seek(at(e.clientY));
+  });
+  rail.addEventListener("pointermove", e => { if (dragging) seek(at(e.clientY)); });
+  const end = () => { dragging = false; rail.classList.remove("dragging"); };
+  rail.addEventListener("pointerup", end);
+  rail.addEventListener("pointercancel", end);
+  rail.addEventListener("keydown", e => {
+    if (e.key === "ArrowDown") { stepNext(); e.preventDefault(); }
+    if (e.key === "ArrowUp") { stepPrev(); e.preventDefault(); }
+  });
+})();
+
+/* speed chip cycles the common presets; the slider in settings is the fine control */
+const SPEEDS = [0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75];
+$("chipSpeed").addEventListener("click", () => {
+  const n = SPEEDS[(SPEEDS.indexOf(prefs.rate) + 1) % SPEEDS.length] || 1;
+  setRate(n);
+});
+function setRate(n) {
+  prefs.rate = n; store.set("rate", n);
+  $("rngRate").value = n;
+  $("rateVal").textContent = fa(n.toFixed(2).replace(/0$/, "").replace(".", "٫"));
+  if (P.useCloud) cloudAudio.playbackRate = clamp(n, 0.5, 2);
+  else if (P.state === "playing") speakCurrent();
+  paint();
+}
+
+/* gender chip */
+$("chipVoice").addEventListener("click", () => setGender(prefs.gender === "f" ? "m" : "f"));
+function setGender(g) {
+  prefs.gender = g; store.set("gender", g);
+  prefs.voicePin = {}; store.set("voicePin", {});
+  $("selVoice").value = ""; $("selVoiceEn").value = "";
+  document.querySelectorAll("#segGender button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.g === g)));
+  updateVoiceChip();
+  if (P.state === "playing") speakCurrent();
+}
+function updateVoiceChip() {
+  const lang = P.docLang || (prefs.lang === "auto" ? "fa" : prefs.lang);
+  $("voiceLabel").textContent = prefs.gender === "f" ? "زن" : "مرد";
+  const avail = cloud.ready() ? new Set(["f", "m"]) : gendersAvailable(lang);
+  const can = avail.size > 1;
+  $("chipVoice").disabled = !can;
+  $("genderHint").textContent = can
+    ? "روی این دستگاه هر دو صدا هست."
+    : "برای این زبان فقط یک صدا نصب است. صدای ابری هر دو را دارد.";
+}
+
+/* sleep timer */
+const TIMERS = [0, 10, 20, 30, 45, 60];
+let timerEnd = 0, timerT = null;
+$("chipTimer").addEventListener("click", () => {
+  const cur = timerEnd ? Math.round((timerEnd - Date.now()) / 60000) : 0;
+  let idx = TIMERS.findIndex(m => m >= cur);
+  const next = TIMERS[(idx + 1) % TIMERS.length];
+  setTimer(next);
+});
+function setTimer(minutes) {
+  clearInterval(timerT);
+  if (!minutes) {
+    timerEnd = 0; $("timerLabel").textContent = "خواب"; $("chipTimer").classList.remove("on");
+    toast("زمان‌سنج خاموش شد."); return;
+  }
+  timerEnd = Date.now() + minutes * 60000;
+  $("chipTimer").classList.add("on");
+  toast("بعد از " + fa(minutes) + " دقیقه متوقف می‌شود.");
+  timerT = setInterval(() => {
+    const left = Math.max(0, timerEnd - Date.now());
+    $("timerLabel").textContent = fa(Math.ceil(left / 60000)) + "′";
+    if (left <= 0) { setTimer(0); pause(); toast("زمان‌سنج خواب — خواندن متوقف شد."); }
+  }, 1000);
+  $("timerLabel").textContent = fa(minutes) + "′";
+}
+
+/* composer tools */
+$("btnPaste").addEventListener("click", async () => {
+  try {
+    const t = await navigator.clipboard.readText();
+    if (!t) { toast("حافظه خالی است."); return; }
+    editor.value = t; editor.dispatchEvent(new Event("input")); toast("متن چسبانده شد.");
+  } catch (e) { toast("مرورگر اجازهٔ خواندن حافظه را نداد — دستی بچسبان."); }
+});
+$("btnFile").addEventListener("click", () => $("filePick").click());
+$("filePick").addEventListener("change", async e => {
+  const f = e.target.files && e.target.files[0];
+  if (!f) return;
+  editor.value = await f.text();
+  editor.dispatchEvent(new Event("input"));
+  toast(f.name + " باز شد.");
+  e.target.value = "";
+});
+$("btnClear").addEventListener("click", () => {
+  editor.value = ""; editor.dispatchEvent(new Event("input")); store.set("resume", null); editor.focus();
+});
+let saveT;
+editor.addEventListener("input", () => {
+  paintStat();
+  clearTimeout(saveT);
+  saveT = setTimeout(() => store.set("draft", editor.value), 500);
+});
+stage.addEventListener("dragover", e => e.preventDefault());
+stage.addEventListener("drop", async e => {
+  e.preventDefault();
+  const f = e.dataTransfer.files && e.dataTransfer.files[0];
+  if (f) { editor.value = await f.text(); editor.dispatchEvent(new Event("input")); enterEdit(); }
+});
+
+/* keyboard */
+document.addEventListener("keydown", e => {
+  const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
+  if (e.key === "Escape" && $("sheet").classList.contains("open")) { closeSheet(); return; }
+  if (typing) return;
+  if (e.code === "Space") { e.preventDefault(); $("btnPlay").click(); }
+  else if (e.key === "ArrowLeft") { e.preventDefault(); stepNext(); }
+  else if (e.key === "ArrowRight") { e.preventDefault(); stepPrev(); }
+  else if (e.key === "ArrowUp") { e.preventDefault(); setRate(clamp(+(prefs.rate + 0.1).toFixed(2), 0.5, 2)); }
+  else if (e.key === "ArrowDown") { e.preventDefault(); setRate(clamp(+(prefs.rate - 0.1).toFixed(2), 0.5, 2)); }
+});
+
+/* theme */
+function applyTheme() {
+  const t = prefs.theme === "auto"
+    ? (matchMedia("(prefers-color-scheme: light)").matches ? "day" : "night")
+    : prefs.theme;
+  document.documentElement.dataset.theme = t;
+  $("icoTheme").innerHTML = t === "day"
+    ? '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'
+    : '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/>';
+  document.querySelectorAll("#segTheme button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.t === prefs.theme)));
+}
+$("btnTheme").addEventListener("click", () => {
+  prefs.theme = document.documentElement.dataset.theme === "day" ? "night" : "day";
+  store.set("theme", prefs.theme); applyTheme();
+});
+matchMedia("(prefers-color-scheme: light)").addEventListener("change", () => { if (prefs.theme === "auto") applyTheme(); });
+
+/* settings sheet */
+function openSheet() { $("sheet").hidden = false; requestAnimationFrame(() => { $("sheet").classList.add("open"); $("scrim").classList.add("open"); }); }
+function closeSheet() {
+  $("sheet").classList.remove("open"); $("scrim").classList.remove("open");
+  setTimeout(() => { $("sheet").hidden = true; }, 280);
+}
+$("btnSettings").addEventListener("click", openSheet);
+$("scrim").addEventListener("click", closeSheet);
+$("btnCloseSheet").addEventListener("click", closeSheet);
+
+function bindSwitch(id, key, after) {
+  const el = $(id);
+  el.setAttribute("aria-checked", String(!!prefs[key]));
+  el.addEventListener("click", () => {
+    prefs[key] = !prefs[key];
+    el.setAttribute("aria-checked", String(prefs[key]));
+    store.set(key, prefs[key]);
+    if (after) after(prefs[key]);
+  });
+}
+bindSwitch("swScroll", "autoScroll");
+bindSwitch("swFix", "fixArabic", () => { if (editor.value.trim() && P.mode === "read") toast("دفعهٔ بعد که بخوانی اعمال می‌شود."); });
+bindSwitch("swWake", "wake", on => { if (on && P.state === "playing") acquireWake(); else releaseWake(); updateBgStatus(); });
+bindSwitch("swBg", "bg", on => { if (!on) $("silent").pause(); else if (P.state === "playing") bgStart(); updateBgStatus(); });
+bindSwitch("swCloud", "cloud", () => { updateVoiceChip(); updateBgStatus(); });
+
+$("rngRate").addEventListener("input", e => setRate(+e.target.value));
+$("rngPitch").addEventListener("input", e => {
+  prefs.pitch = +e.target.value; store.set("pitch", prefs.pitch);
+  $("pitchVal").textContent = fa(prefs.pitch.toFixed(1).replace(".", "٫"));
+});
+$("selLang").addEventListener("change", e => {
+  prefs.lang = e.target.value; store.set("lang", prefs.lang);
+  if (editor.value.trim()) paintStat();
+  toast(prefs.lang === "auto" ? "زبان خودکار تشخیص داده می‌شود." : "زبان روی " + LANG_NAME[prefs.lang] + " ثابت شد.");
+});
+document.querySelectorAll("#segGender button").forEach(b => b.addEventListener("click", () => setGender(b.dataset.g)));
+document.querySelectorAll("#segSize button").forEach(b => b.addEventListener("click", () => {
+  prefs.size = +b.dataset.s; store.set("size", prefs.size);
+  document.documentElement.style.setProperty("--read-scale", prefs.size);
+  document.querySelectorAll("#segSize button").forEach(x => x.setAttribute("aria-pressed", String(+x.dataset.s === prefs.size)));
+}));
+document.querySelectorAll("#segTheme button").forEach(b => b.addEventListener("click", () => {
+  prefs.theme = b.dataset.t; store.set("theme", prefs.theme); applyTheme();
+}));
+
+function buildVoiceSelects() {
+  [["selVoice", "fa"], ["selVoiceEn", "en"]].forEach(([id, lang]) => {
+    const sel = $(id);
+    sel.innerHTML = "";
+    const auto = new Option("خودکار (بهترین موجود)", "");
+    sel.append(auto);
+    const list = voicesFor(lang);
+    list.forEach(v => {
+      const g = voiceGender(v);
+      sel.append(new Option(v.name + (g === "f" ? " — زن" : g === "m" ? " — مرد" : "") + (v.localService ? "" : " ☁"), v.voiceURI));
+    });
+    sel.value = prefs.voicePin[lang] || "";
+    sel.disabled = !list.length;
+    if (!list.length) sel.append(new Option("صدایی نصب نیست", ""));
+    sel.onchange = () => {
+      prefs.voicePin[lang] = sel.value;
+      store.set("voicePin", prefs.voicePin);
+      if (P.state === "playing") speakCurrent();
+    };
+  });
+}
+$("btnTest").addEventListener("click", () => {
+  const lang = prefs.lang === "auto" ? "fa" : prefs.lang;
+  const sample = { fa: "سلام. این صدای من است؛ می‌توانم متن‌های فارسی را برایت بخوانم.",
+                   ar: "مرحبا، هذا صوتي.", en: "Hello. This is how I sound when I read to you." }[lang]
+                 || "Hello. This is a sample of this voice.";
+  if (cloud.ready()) {
+    cloud.synth(sample, lang)
+      .then(u => { cloudAudio.src = u; cloudAudio.playbackRate = prefs.rate; cloudAudio.play(); })
+      .catch(err => toast(err.message));
+  } else {
+    try { synth.cancel(); } catch (e) {}
+    const u = new SpeechSynthesisUtterance(sample);
+    const v = pickVoice(lang);
+    if (v) u.voice = v;
+    u.lang = (v && v.lang) || LANG_TAG[lang];
+    u.rate = prefs.rate; u.pitch = prefs.pitch;
+    synth.speak(u);
+  }
+});
+
+/* cloud settings */
+$("azKey").value = prefs.azKey;
+$("azRegion").value = prefs.azRegion;
+const sanitizeRegion = s => s.trim().toLowerCase()
+  .replace(/\s+/g, "")
+  .replace(/^https?:\/\//, "")
+  .replace(/\.(tts\.speech|api\.cognitive|cognitiveservices)\.microsoft\.com.*$/, "")
+  .replace(/\.speech\.microsoft\.com.*$/, "");
+$("azKey").addEventListener("change", e => { prefs.azKey = e.target.value.trim(); store.set("azKey", prefs.azKey); });
+$("azRegion").addEventListener("change", e => {
+  prefs.azRegion = sanitizeRegion(e.target.value);
+  e.target.value = prefs.azRegion;
+  store.set("azRegion", prefs.azRegion);
+});
+$("btnCloudTest").addEventListener("click", async () => {
+  const st = $("cloudStatus"), btn = $("btnCloudTest");
+  prefs.azKey = $("azKey").value.trim();
+  prefs.azRegion = sanitizeRegion($("azRegion").value);
+  $("azRegion").value = prefs.azRegion;
+  store.set("azKey", prefs.azKey); store.set("azRegion", prefs.azRegion);
+  if (!prefs.azKey || !prefs.azRegion) { st.className = "status err"; st.textContent = "کلید و منطقه را وارد کن."; return; }
+  if (!sdkReady()) { st.className = "status err"; st.textContent = "کتابخانهٔ صدای ابری هنوز بارگذاری نشده — اتصال اینترنت را بررسی کن و دوباره امتحان کن."; return; }
+  st.className = "status"; st.textContent = "در حال آزمایش…";
+  btn.disabled = true;
+  const lang = prefs.lang === "auto" ? "fa" : prefs.lang;
+  try {
+    const url = await cloud.synth("این یک آزمایش کوتاه است.", lang);
+    URL.revokeObjectURL(url);
+    st.className = "status ok";
+    st.textContent = "وصل شد و صدا طبیعی پخش می‌شود. از این پس صدای ابری استفاده می‌شود.";
+    prefs.cloud = true; $("swCloud").setAttribute("aria-checked", "true"); store.set("cloud", true);
+    updateVoiceChip(); updateBgStatus();
+  } catch (err) {
+    st.className = "status err";
+    st.textContent = (err && err.message) || "اتصال برقرار نشد.";
+  } finally { btn.disabled = false; }
+});
+function buildCloudVoices() {
+  const sel = $("selCloudVoice");
+  const cur = prefs.cloudPin;
+  sel.innerHTML = "";
+  sel.append(new Option("خودکار (بر اساس زبان و جنسیت)", ""));
+  Object.keys(CLOUD_VOICES).forEach(lang => {
+    CLOUD_VOICES[lang].forEach(([id, g, name]) => {
+      sel.append(new Option(LANG_NAME[lang] + " — " + name + (g === "f" ? " (زن)" : " (مرد)"), id));
+    });
+  });
+  sel.value = cur || "";
+  sel.onchange = () => { prefs.cloudPin = sel.value; store.set("cloudPin", prefs.cloudPin); clearCache(); };
+}
+function updateBgStatus() {
+  const bits = [];
+  if (prefs.cloud && prefs.azKey && prefs.azRegion && !sdkReady()) bits.push("کتابخانهٔ صدای ابری بارگذاری نشد — اتصال اینترنت را بررسی کن.");
+  else if (cloud.ready()) bits.push("صدای ابری روشن است — با صفحهٔ خاموش هم می‌خواند.");
+  else bits.push("با صدای دستگاه، پخش در پس‌زمینه به مرورگر بستگی دارد؛ روی آیفون معمولاً با قفل‌شدن صفحه قطع می‌شود.");
+  if (!("wakeLock" in navigator)) bits.push("این مرورگر «روشن نگه‌داشتن صفحه» را پشتیبانی نمی‌کند.");
+  $("bgStatus").textContent = bits.join(" ");
+}
+function updateNotices() {
+  if (!hasTTS) { notice("این مرورگر متن‌به‌گفتار ندارد. کروم، سافاری یا اج به‌روز را امتحان کن."); return; }
+  if (store.get("noticeDone", false)) return;
+  if (!voicesFor("fa").length) {
+    notice("روی این دستگاه صدای فارسی نصب نیست. اندروید: تنظیمات › زبان‌ها › خروجی متن‌به‌گفتار › موتور گوگل و دانلود فارسی. آیفون: Settings › Accessibility › Spoken Content › Voices › Persian.");
+  } else hideNotice();
+}
+$("noticeClose").addEventListener("click", () => { hideNotice(); store.set("noticeDone", true); });
+
+/* ---------- 9. pwa: runtime manifest + icons ---------- */
+let appIcons = null;
+function makeIcon(size) {
+  const c = document.createElement("canvas"); c.width = c.height = size;
+  const x = c.getContext("2d"), r = size * 0.22;
+  x.fillStyle = "#0C1526";
+  x.beginPath();
+  x.moveTo(r, 0); x.arcTo(size, 0, size, size, r); x.arcTo(size, size, 0, size, r);
+  x.arcTo(0, size, 0, 0, r); x.arcTo(0, 0, size, 0, r); x.closePath(); x.fill();
+  // gold rule + place-marker lozenge: the app's own signature, at icon scale
+  const cx = size / 2;
+  const g = x.createLinearGradient(0, size * 0.16, 0, size * 0.84);
+  g.addColorStop(0, "rgba(227,176,75,0)"); g.addColorStop(.2, "#E3B04B");
+  g.addColorStop(.8, "#E3B04B"); g.addColorStop(1, "rgba(227,176,75,0)");
+  x.fillStyle = g; x.fillRect(cx - size * 0.012, size * 0.16, size * 0.024, size * 0.68);
+  x.save(); x.translate(cx, size * 0.56); x.rotate(Math.PI / 4);
+  x.fillStyle = "#F5D28C"; const d = size * 0.17;
+  x.fillRect(-d / 2, -d / 2, d, d); x.restore();
+  return c.toDataURL("image/png");
+}
+(function buildPWA() {
+  try {
+    appIcons = { i192: makeIcon(192), i512: makeIcon(512), i180: makeIcon(180) };
+    const manifest = {
+      name: "خوانش — متن‌خوان فارسی", short_name: "خوانش",
+      lang: "fa", dir: "rtl", start_url: ".", scope: ".",
+      display: "standalone", orientation: "portrait",
+      background_color: "#0C1526", theme_color: "#0C1526",
+      icons: [
+        { src: appIcons.i192, sizes: "192x192", type: "image/png", purpose: "any" },
+        { src: appIcons.i512, sizes: "512x512", type: "image/png", purpose: "any" },
+        { src: appIcons.i512, sizes: "512x512", type: "image/png", purpose: "maskable" }
+      ]
+    };
+    const add = (rel, href) => { const l = document.createElement("link"); l.rel = rel; l.href = href; document.head.appendChild(l); };
+    add("manifest", "data:application/manifest+json," + encodeURIComponent(JSON.stringify(manifest)));
+    add("icon", appIcons.i192);
+    add("apple-touch-icon", appIcons.i180);
+  } catch (e) {}
+})();
+
+/* ---------- boot ---------- */
+(function boot() {
+  applyTheme();
+  document.documentElement.style.setProperty("--read-scale", prefs.size);
+  document.querySelectorAll("#segSize button").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.s === prefs.size)));
+  document.querySelectorAll("#segGender button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.g === prefs.gender)));
+  $("selLang").value = prefs.lang;
+  $("rngRate").value = prefs.rate;
+  $("rngPitch").value = prefs.pitch;
+  $("rateVal").textContent = fa(prefs.rate.toFixed(1).replace(".", "٫"));
+  $("pitchVal").textContent = fa(prefs.pitch.toFixed(1).replace(".", "٫"));
+  $("swCloud").setAttribute("aria-checked", String(!!prefs.cloud));
+  buildCloudVoices();
+  updateBgStatus();
+
+  const draft = store.get("draft", "");
+  if (draft) editor.value = draft;
+  paintStat();
+
+  if (hasTTS) {
+    loadVoices();
+    synth.onvoiceschanged = loadVoices;
+    setTimeout(loadVoices, 250);
+    setTimeout(loadVoices, 1200);
+  } else updateNotices();
+
+  window.addEventListener("resize", paintRail);
+  paint();
+  savePrefs();
+})();
+</script>
+</body>
+</html>
